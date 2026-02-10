@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI App Architect</title>
+<style>
+:root {
+--primary: #6366f1;
+--primary-dark: #4f46e5;
+--accent: #f43f5e;
+--bg: #0f172a;
+--card-bg: #1e293b;
+--text: #f8fafc;
+--text-dim: #94a3b8;
+--border: #334155;
+--success: #10b981;
+<!-- 1. SPLASH / HOME SCREEN -->
+<div id="screen-splash" class="screen flex flex-col items-center justify-center p-4">
+    <div class="logo-placeholder">🚀</div>
+    <h1 class="mb-4">App Architect AI</h1>
+    <p class="text-dim mb-4 text-center">Modern AI-powered application builder.</p>
+    <button class="btn btn-primary w-full mb-4" onclick="showScreen('screen-create')">Create Project</button>
+    <button class="btn btn-secondary w-full" onclick="showHomeScreen()">Home</button>
+</div>
+
+<div id="screen-home" class="screen hidden">
+    <header>
+        <span style="font-weight: bold; font-size: 1.2rem;">My Projects</span>
+        <button class="btn btn-ghost btn-circle" onclick="showScreen('screen-settings')">⚙️</button>
+    </header>
+    <div class="p-4">
+        <div id="project-list">
+            <!-- Projects injected here -->
+        </div>
+        <div id="no-projects" class="text-center p-4 hidden">
+            <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;">📦</div>
+            <p class="text-dim">No Project Found</p>
+            <button class="btn btn-primary mt-4" onclick="showScreen('screen-create')" style="margin-top: 1rem;">Create Your First App</button>
+        </div>
+    </div>
+</div>
+
+<!-- 2. SETTINGS SCREEN -->
+<div id="screen-settings" class="screen hidden">
+    <header>
+        <button class="btn btn-ghost" onclick="showHomeScreen()">Back</button>
+        <span>Settings</span>
+        <div style="width: 40px;"></div>
+    </header>
+    <div class="p-4">
+        <div class="card">
+            <label>OpenRouter API Key</label>
+            <input type="password" id="api-key" class="input-field" placeholder="sk-or-v1-...">
+            
+            <label>AI Model</label>
+            <select id="model-select" class="input-field">
+                <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash (Free)</option>
+                <option value="meta-llama/llama-3.1-405b-instruct">Llama 3.1 405B</option>
+                <option value="openai/gpt-4o">GPT-4o</option>
+            </select>
+
+            <label>Response Creativity (Temperature)</label>
+            <input type="range" id="temp-range" min="0" max="1" step="0.1" value="0.7" class="w-full mb-4">
+            
+            <button class="btn btn-primary w-full" onclick="saveSettings()">Save Configuration</button>
+        </div>
+    </div>
+</div>
+
+<!-- 3. CREATE PROJECT SCREEN -->
+<div id="screen-create" class="screen hidden">
+    <header>
+        <button class="btn btn-ghost" onclick="showHomeScreen()">Cancel</button>
+        <span>Create Project</span>
+        <div style="width: 40px;"></div>
+    </header>
+    <div class="p-4">
+        <div class="card">
+            <div class="text-center mb-4">
+                <div id="logo-preview" style="width: 64px; height: 64px; background: var(--border); border-radius: 16px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">🏗️</div>
+            </div>
+            <label>Project Name</label>
+            <input type="text" id="proj-name" class="input-field" placeholder="My Awesome App">
+            
+            <label>Technology Template</label>
+            <select id="template-select" class="input-field">
+                <option value="html">Basic HTML/CSS/JS (Single File)</option>
+                <option value="php">PHP Cloud Template</option>
+                <option value="react">React Tailwind Prototype</option>
+            </select>
+
+            <button class="btn btn-primary w-full" onclick="initiatePromptScreen()">Next Step</button>
+        </div>
+    </div>
+</div>
+
+<!-- 4. PROMPT BUILDER -->
+<div id="screen-prompt" class="screen hidden">
+    <header>
+        <button class="btn btn-ghost" onclick="showScreen('screen-create')">Back</button>
+        <span>Design with AI</span>
+        <div style="width: 40px;"></div>
+    </header>
+    <div class="p-4">
+        <div class="card">
+            <label>Describe your application</label>
+            <textarea id="ai-prompt" class="input-field" rows="8" placeholder="E.g. Build a professional crypto dashboard with a dark theme, including a price chart, a table of top coins, and a 'Buy' button..."></textarea>
+            <button class="btn btn-primary w-full" id="btn-generate" onclick="generateProject()">
+                Generate App Code ✨
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 5. PROJECT EDITOR INTERFACE -->
+<div id="screen-editor" class="screen hidden">
+    <header>
+        <button class="btn btn-ghost" onclick="showHomeScreen()">Close</button>
+        <span id="editor-title">Editor</span>
+        <button class="btn btn-primary" onclick="showScreen('screen-publish')">Publish</button>
+    </header>
+    <div class="p-4">
+        <div class="flex mb-4" style="gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
+            <button class="btn btn-secondary" onclick="toggleView('preview')">Preview</button>
+            <button class="btn btn-secondary" onclick="toggleView('code')">Code</button>
+            <button class="btn btn-secondary" onclick="alert('Virtual File Added')">+</button>
+        </div>
+
+        <div class="mb-4">
+            <input type="text" class="input-field" placeholder="Search code..." style="margin-bottom: 0.5rem;">
+        </div>
+
+        <div id="view-preview">
+            <iframe id="preview-frame"></iframe>
+        </div>
+
+        <div id="view-code" class="hidden">
+            <div class="code-area" id="code-output"></div>
+        </div>
+
+        <div class="card mt-4" style="margin-top: 1rem;">
+            <h4 class="mb-2">Integrations</h4>
+            <div class="flex" style="gap: 0.5rem;">
+                <button class="btn btn-secondary w-full" onclick="alert('Firebase Connected')">🔥 Firebase</button>
+                <button class="btn btn-secondary w-full" onclick="alert('AdMob Ready')">💰 AdMob</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 6 & 7. PUBLISH & ADVANCED -->
+<div id="screen-publish" class="screen hidden">
+    <header>
+        <button class="btn btn-ghost" onclick="showScreen('screen-editor')">Back</button>
+        <span>Build & Publish</span>
+        <div style="width: 40px;"></div>
+    </header>
+    <div class="p-4">
+        <div class="card mb-4">
+            <h3 class="mb-4">Android Export</h3>
+            <button class="btn btn-primary w-full" onclick="simulateApkBuild()">Convert to Android APK</button>
+        </div>
+
+        <div class="card">
+            <h3 class="mb-4">Advanced Options</h3>
+            <div class="toggle-container">
+                <span>Fullscreen Mode</span>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-container">
+                <span>Hide Title Bar</span>
+                <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-container">
+                <span>Swipe to Refresh</span>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-container">
+                <span>Camera Access</span>
+                <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-container">
+                <span>Microphone Access</span>
+                <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+            </div>
+            
+            <button class="btn btn-secondary w-full mt-4" style="margin-top: 1rem;" onclick="exportSingleFile()">Download index.html</button>
+            <button class="btn btn-ghost w-full" onclick="shareProject()">Share Project</button>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loader" class="loader-overlay hidden">
+    <div class="spinner mb-4"></div>
+    <p id="loader-msg">Generating your app...</p>
+</div>
+
+<script>
+    // --- State Management ---
+    let state = {
+        projects: JSON.parse(localStorage.getItem('builder_projects') || '[]'),
+        settings: JSON.parse(localStorage.getItem('builder_settings') || '{"apiKey":"","model":"google/gemini-2.0-flash-exp:free","temp":"0.7"}'),
+        currentProject: null
+    };
+
+    // --- Navigation ---
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        document.getElementById(screenId).classList.remove('hidden');
+        window.scrollTo(0,0);
+    }
+
+    function showHomeScreen() {
+        renderProjects();
+        showScreen('screen-home');
+    }
+
+    function toggleView(view) {
+        if (view === 'preview') {
+            document.getElementById('view-preview').classList.remove('hidden');
+            document.getElementById('view-code').classList.add('hidden');
+        } else {
+            document.getElementById('view-preview').classList.add('hidden');
+            document.getElementById('view-code').classList.remove('hidden');
+        }
+    }
+
+    // --- UI Initialization ---
+    function init() {
+        document.getElementById('api-key').value = state.settings.apiKey;
+        document.getElementById('model-select').value = state.settings.model;
+        document.getElementById('temp-range').value = state.settings.temp;
+        
+        if (state.projects.length > 0) {
+            showHomeScreen();
+        }
+    }
+
+    // --- Settings ---
+    function saveSettings() {
+        state.settings.apiKey = document.getElementById('api-key').value;
+        state.settings.model = document.getElementById('model-select').value;
+        state.settings.temp = document.getElementById('temp-range').value;
+        localStorage.setItem('builder_settings', JSON.stringify(state.settings));
+        alert('Settings Saved');
+        showHomeScreen();
+    }
+
+    // --- Project Logic ---
+    function renderProjects() {
+        const list = document.getElementById('project-list');
+        const empty = document.getElementById('no-projects');
+        list.innerHTML = '';
+        
+        if (state.projects.length === 0) {
+            empty.classList.remove('hidden');
+        } else {
+            empty.classList.add('hidden');
+            state.projects.forEach((proj, index) => {
+                const el = document.createElement('div');
+                el.className = 'project-card';
+                el.onclick = () => openProject(index);
+                el.innerHTML = `
+                    <div class="project-icon">📱</div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600;">${proj.name}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-dim);">${proj.template} • ${proj.date}</div>
+                    </div>
+                    <div style="opacity: 0.5;">→</div>
+                `;
+                list.appendChild(el);
+            });
+        }
+    }
+
+    function initiatePromptScreen() {
+        const name = document.getElementById('proj-name').value;
+        if (!name) return alert('Enter project name');
+        
+        state.currentProject = {
+            name: name,
+            template: document.getElementById('template-select').value,
+            date: new Date().toLocaleDateString(),
+            prompt: '',
+            code: ''
+        };
+        showScreen('screen-prompt');
+    }
+
+    async function generateProject() {
+        const prompt = document.getElementById('ai-prompt').value;
+        if (!prompt) return alert('Please describe your app');
+        if (!state.settings.apiKey) return alert('API Key required in Settings');
+
+        const loader = document.getElementById('loader');
+        loader.classList.remove('hidden');
+
+        try {
+            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${state.settings.apiKey}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    "model": state.settings.model,
+                    "messages": [
+                        {
+                            "role": "system", 
+                            "content": "You are a professional mobile web developer. Generate a complete, single-file HTML/CSS/JS application based on the user's request. Use modern UI/UX principles. Return ONLY the raw code without any markdown formatting or explanations."
+                        },
+                        {"role": "user", "content": prompt}
+                    ],
+                    "temperature": parseFloat(state.settings.temp)
+                })
+            });
+
+            const data = await response.json();
+            if (data.choices && data.choices[0]) {
+                let code = data.choices[0].message.content;
+                // Clean markdown if AI included it
+                code = code.replace(/```html/g, '').replace(/```/g, '').trim();
+                
+                state.currentProject.code = code;
+                state.currentProject.prompt = prompt;
+                
+                // Save
+                state.projects.push(state.currentProject);
+                localStorage.setItem('builder_projects', JSON.stringify(state.projects));
+                
+                openProject(state.projects.length - 1);
+            } else {
+                throw new Error("Invalid AI response");
+            }
+        } catch (err) {
+            alert("Error: " + err.message);
+        } finally {
+            loader.classList.add('hidden');
+        }
+    }
+
+    function openProject(index) {
+        state.currentProject = state.projects[index];
+        document.getElementById('editor-title').innerText = state.currentProject.name;
+        document.getElementById('code-output').innerText = state.currentProject.code;
+        
+        const frame = document.getElementById('preview-frame');
+        frame.srcdoc = state.currentProject.code;
+        
+        showScreen('screen-editor');
+    }
+
+    // --- Build & Export ---
+    function simulateApkBuild() {
+        const loader = document.getElementById('loader');
+        const msg = document.getElementById('loader-msg');
+        loader.classList.remove('hidden');
+        
+        msg.innerText = "Configuring Android Manifest...";
+        setTimeout(() => msg.innerText = "Compiling Native Modules...", 1500);
+        setTimeout(() => msg.innerText = "Signing APK Package...", 3000);
+        setTimeout(() => {
+            loader.classList.add('hidden');
+            alert("Conversion Complete! (Simulation Mode)\n\nIn a production build, your APK would now download.");
+        }, 4500);
+    }
+
+    function exportSingleFile() {
+        const blob = new Blob([state.currentProject.code], {type: 'text/html'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = state.currentProject.name.replace(/\s+/g, '_').toLowerCase() + ".html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function shareProject() {
+        if (navigator.share) {
+            navigator.share({
+                title: state.currentProject.name,
+                text: 'Check out this app I built with App Architect AI!',
+                url: window.location.href
+            });
+        } else {
+            alert('Sharing not supported on this browser');
